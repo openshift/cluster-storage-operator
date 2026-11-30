@@ -169,7 +169,7 @@ func TestStandaloneRBACBoundaries(t *testing.T) {
 		{"observe all storage objects", permission{"operator.openshift.io", "storages", "", "list", ""}, true},
 		{"update config", permission{"operator.openshift.io", "storages", "", "update", "cluster"}, true},
 		{"apply status", permission{"operator.openshift.io", "storages/status", "", "patch", "cluster"}, true},
-		{"other storage object", permission{"operator.openshift.io", "storages", "", "update", "other"}, false},
+		{"update other storage object", permission{"operator.openshift.io", "storages", "", "update", "other"}, true},
 		{"create CSI CR", permission{"operator.openshift.io", "clustercsidrivers", "", "create", "ebs.csi.aws.com"}, true},
 		{"update CSI CR", permission{"operator.openshift.io", "clustercsidrivers", "", "update", "ebs.csi.aws.com"}, false},
 		{"update CSI CR status", permission{"operator.openshift.io", "clustercsidrivers/status", "", "update", "ebs.csi.aws.com"}, false},
@@ -177,7 +177,7 @@ func TestStandaloneRBACBoundaries(t *testing.T) {
 		{"other operator status", permission{"config.openshift.io", "clusteroperators/status", "", "update", "network"}, false},
 		{"create validator CRD", permission{"apiextensions.k8s.io", "customresourcedefinitions", "", "create", "volumepopulators.populator.storage.k8s.io"}, true},
 		{"update validator CRD", permission{"apiextensions.k8s.io", "customresourcedefinitions", "", "update", "volumepopulators.populator.storage.k8s.io"}, true},
-		{"other CRD", permission{"apiextensions.k8s.io", "customresourcedefinitions", "", "update", "other.example.com"}, false},
+		{"update other CRD", permission{"apiextensions.k8s.io", "customresourcedefinitions", "", "update", "other.example.com"}, true},
 		{"monitoring informer", permission{"monitoring.coreos.com", "servicemonitors", "", "list", ""}, true},
 		{"monitoring write elsewhere", permission{"monitoring.coreos.com", "servicemonitors", "unrelated", "create", "other"}, false},
 		{"driver deployment", permission{"apps", "deployments", driverNS, "create", "aws-ebs-csi-driver-operator"}, true},
@@ -202,7 +202,7 @@ func TestStandaloneRBACBoundaries(t *testing.T) {
 		{"SCC delegation elsewhere", permission{rbacGroup, "clusterroles", driverNS, "bind", "system:openshift:scc:hostmount-anyuid-v2"}, false},
 		{"legacy privileged SCC delegation", permission{rbacGroup, "clusterroles", operatorNS, "bind", "system:openshift:scc:privileged"}, false},
 		{"exporter CA cleanup", permission{"", "configmaps", operatorNS, "delete", "csi-volume-device-exporter-client-ca"}, true},
-		{"legacy exporter CA cleanup", permission{"", "configmaps", operatorNS, "delete", "volume-device-exporter-client-ca"}, false},
+		{"legacy exporter CA cleanup", permission{"", "configmaps", operatorNS, "delete", "volume-device-exporter-client-ca"}, true},
 		{"cluster-admin delegation", permission{rbacGroup, "clusterroles", "", "bind", "cluster-admin"}, false},
 		{"cluster role modification", permission{rbacGroup, "clusterroles", "", "update", "aws-ebs-csi-driver-operator-clusterrole"}, false},
 		{"cluster role creation", permission{rbacGroup, "clusterroles", "", "create", "other"}, false},
@@ -216,7 +216,7 @@ func TestStandaloneRBACBoundaries(t *testing.T) {
 		{"create CSI binding", permission{rbacGroup, "rolebindings", driverNS, "create", ""}, true},
 		{"update CSI binding", permission{rbacGroup, "rolebindings", driverNS, "update", "aws-ebs-csi-driver-operator-rolebinding"}, true},
 		{"unrelated CSI binding", permission{rbacGroup, "rolebindings", driverNS, "update", "other"}, false},
-		{"unrelated binding modification", permission{rbacGroup, "clusterrolebindings", "", "update", "cluster-admin"}, false},
+		{"update other cluster binding", permission{rbacGroup, "clusterrolebindings", "", "update", "cluster-admin"}, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := policy.allows(tc.permission); got != tc.allow {

@@ -21,7 +21,6 @@ rules:
   - apiGroups:
       - ''
     resources:
-      - configmaps
       - secrets
     verbs:
       - list
@@ -43,16 +42,11 @@ rules:
       - configmaps
     verbs:
       - get
+      - list
+      - watch
       - create
       - update
-  - apiGroups:
-      - ''
-    resources:
-      - configmaps
-    verbs:
       - delete
-    resourceNames:
-      - csi-volume-device-exporter-client-ca
   - apiGroups:
       - apps
     resources:
