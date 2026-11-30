@@ -1,8 +1,8 @@
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: aws-ebs-csi-driver-operator-role
-  namespace: openshift-cluster-csi-drivers
+  name: azure-file-csi-driver-operator-role
+  namespace: ${CONTROLPLANE_NAMESPACE}
 rules:
 - apiGroups:
   - ''

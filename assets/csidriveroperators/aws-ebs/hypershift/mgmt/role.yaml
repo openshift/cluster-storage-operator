@@ -1,8 +1,8 @@
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: gcp-pd-csi-driver-operator-role
-  namespace: openshift-cluster-csi-drivers
+  name: aws-ebs-csi-driver-operator-role
+  namespace: ${CONTROLPLANE_NAMESPACE}
 rules:
 - apiGroups:
   - ''
@@ -13,18 +13,6 @@ rules:
   - events
   - configmaps
   - secrets
-  verbs:
-  - get
-  - list
-  - watch
-  - create
-  - update
-  - patch
-  - delete
-- apiGroups:
-  - ''
-  resources:
-  - serviceaccounts
   verbs:
   - get
   - list
@@ -59,18 +47,30 @@ rules:
   - patch
   - delete
 - apiGroups:
-  - rbac.authorization.k8s.io
+    - ''
   resources:
-  - roles
-  - rolebindings
+    - serviceaccounts
   verbs:
-  - watch
-  - list
-  - get
-  - create
-  - delete
-  - patch
-  - update
+    - get
+    - list
+    - watch
+    - create
+    - update
+    - patch
+    - delete
+- apiGroups:
+    - rbac.authorization.k8s.io
+  resources:
+    - roles
+    - rolebindings
+  verbs:
+    - watch
+    - list
+    - get
+    - create
+    - delete
+    - patch
+    - update
 - apiGroups:
   - coordination.k8s.io
   resources:
