@@ -363,7 +363,14 @@ func TestStandaloneRBACComponentDelegation(t *testing.T) {
 				}
 			}
 			wantHyperShift := ""
-			if role.Name == "powervs-block-csi-driver-operator-role" {
+			if slices.Contains([]string{
+				"aws-ebs-csi-driver-operator-role",
+				"azure-disk-csi-driver-operator-role",
+				"azure-file-csi-driver-operator-role",
+				"gcp-pd-csi-driver-operator-role",
+				"openstack-cinder-csi-driver-operator-role",
+				"powervs-block-csi-driver-operator-role",
+			}, role.Name) {
 				wantHyperShift = "true"
 			}
 			if role.Annotations["include.release.openshift.io/hypershift"] != wantHyperShift || role.Annotations["capability.openshift.io/name"] != "Storage" {

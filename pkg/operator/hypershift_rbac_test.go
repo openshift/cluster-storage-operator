@@ -208,21 +208,8 @@ func TestComponentRBACByTopology(t *testing.T) {
 			if guestRole.Annotations["capability.openshift.io/name"] != "Storage" {
 				t.Errorf("%s: missing Storage capability", key)
 			}
-			// Five guest variants retain the historical PVC grant. All other
-			// rules, including PowerVS's existing PVC grant, are shared.
-			wantRules := role.Rules
-			if role.Kind == "Role" && role.Name != "powervs-block-csi-driver-operator-role" {
-				wantRules = append([]rbacv1.PolicyRule(nil), role.Rules...)
-				wantRules[0].Resources = append(slices.Clone(role.Rules[0].Resources), "persistentvolumeclaims")
-				if slices.Contains(role.Rules[0].Resources, "persistentvolumeclaims") {
-					t.Errorf("standalone Role %s unexpectedly gained PVC permissions", key)
-				}
-				if len(guestRole.Annotations) != 2 {
-					t.Errorf("%s: guest variant must only have HyperShift and Storage annotations", key)
-				}
-			}
-			if !reflect.DeepEqual(guestRole.Rules, wantRules) {
-				t.Errorf("%s: guest rules differ from standalone plus historical PVC permissions", key)
+			if !reflect.DeepEqual(guestRole.Rules, role.Rules) {
+				t.Errorf("%s: guest rules differ from standalone", key)
 			}
 		}
 	}
