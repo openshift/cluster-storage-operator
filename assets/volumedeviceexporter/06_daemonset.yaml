@@ -22,6 +22,14 @@ spec:
       automountServiceAccountToken: false
       nodeSelector:
         kubernetes.io/os: linux
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              # Exclude Arbiter nodes.
+              - key: node-role.kubernetes.io/arbiter
+                operator: DoesNotExist
       tolerations:
       - operator: Exists
       containers:
