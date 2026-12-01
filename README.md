@@ -5,7 +5,7 @@ Ensures a default storage class exists for OCP clusters, like the [addon-manager
 
 Will also ensure default CSI volume plugins are installed in a future release when CSI plugins replace in-tree ones (see [csi-operator](https://github.com/openshift/csi-operator)).
 
-See [CSO RBAC](docs/standalone-rbac.md) for standalone permissions, the two HyperShift phases and remote CI validation checklists.
+See [CSO RBAC architecture](docs/architecture.md) for resource ownership, scoped permissions, HyperShift integration and validation requirements.
 
 ## Quick start - running CSO from local workstation
 
