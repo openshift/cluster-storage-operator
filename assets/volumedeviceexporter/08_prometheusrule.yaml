@@ -240,4 +240,4 @@ spec:
       annotations:
         summary: A CSI volume device exporter target is down
         description: The CSI volume device exporter target {{ $labels.instance }} has been unreachable for ten minutes.
-        runbook_url: https://github.com/openshift/runbooks/blob/master/alerts/cluster-storage-operator/CSIAddonsVolumeDeviceExporterDown.md
+        runbook_url: https://github.com/openshift/runbooks/blob/master/alerts/cluster-storage-operator/CSIAddonsVolumeDeviceExporterNodeDown.md
