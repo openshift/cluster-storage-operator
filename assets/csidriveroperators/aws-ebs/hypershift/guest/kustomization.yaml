@@ -2,14 +2,6 @@ resources:
   - ../../base
 namespace: openshift-cluster-csi-drivers
 patches:
-  - path: claim_role.patch.yaml
-    target:
-      kind: Role
-      version: v1
-  - path: monitoring_role.patch.yaml
-    target:
-      kind: Role
-      version: v1
   - patch: |
       $patch: delete
       kind: Kustomization
