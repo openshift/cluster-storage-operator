@@ -7,12 +7,9 @@ import (
 	"testing"
 	"time"
 
-	configv1 "github.com/openshift/api/config/v1"
-	"github.com/openshift/api/features"
 	operatorapi "github.com/openshift/api/operator/v1"
 	"github.com/openshift/cluster-storage-operator/assets"
 	"github.com/openshift/cluster-storage-operator/pkg/csoclients"
-	"github.com/openshift/library-go/pkg/operator/configobserver/featuregates"
 	"github.com/openshift/library-go/pkg/operator/events"
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	appsv1 "k8s.io/api/apps/v1"
@@ -22,26 +19,21 @@ import (
 	"sigs.k8s.io/yaml"
 )
 
-func TestNewControllersFeatureGate(t *testing.T) {
+func TestNewControllers(t *testing.T) {
 	clients := csoclients.NewFakeClients(&csoclients.FakeTestObjects{})
 	recorder := events.NewInMemoryRecorder("test", clocktesting.NewFakePassiveClock(time.Now()))
 
-	for _, tc := range []struct {
-		name            string
-		enabled         []configv1.FeatureGateName
-		disabled        []configv1.FeatureGateName
-		controllerCount int
-	}{
-		{name: "enabled", enabled: []configv1.FeatureGateName{features.FeatureGateStoragePathAlert}, controllerCount: 3},
-		{name: "disabled", disabled: []configv1.FeatureGateName{features.FeatureGateStoragePathAlert}, controllerCount: 0},
-		{name: "unknown", controllerCount: 0},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			featureGates := featuregates.NewFeatureGate(tc.enabled, tc.disabled)
-			if got := len(NewControllers(clients, featureGates, recorder)); got != tc.controllerCount {
-				t.Fatalf("controller count = %d, want %d", got, tc.controllerCount)
-			}
-		})
+	var got []string
+	for _, c := range NewControllers(clients, recorder) {
+		got = append(got, c.Name())
+	}
+	want := []string{
+		"VolumeDeviceExporterStaticResources-StaticResources",
+		"CSIVolumeDeviceExporterClientCA-ResourceSync",
+		daemonSetControllerName,
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("controllers = %v, want %v", got, want)
 	}
 }
 

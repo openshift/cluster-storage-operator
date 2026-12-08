@@ -4,15 +4,12 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"slices"
 	"strings"
 
-	"github.com/openshift/api/features"
 	operatorapi "github.com/openshift/api/operator/v1"
 	"github.com/openshift/cluster-storage-operator/assets"
 	"github.com/openshift/cluster-storage-operator/pkg/csoclients"
 	"github.com/openshift/library-go/pkg/controller/factory"
-	"github.com/openshift/library-go/pkg/operator/configobserver/featuregates"
 	"github.com/openshift/library-go/pkg/operator/csi/csidrivercontrollerservicecontroller"
 	"github.com/openshift/library-go/pkg/operator/events"
 	"github.com/openshift/library-go/pkg/operator/resource/resourceapply"
@@ -51,15 +48,11 @@ type controller struct {
 	recorder       events.Recorder
 }
 
-func NewControllers(clients *csoclients.Clients, featureGates featuregates.FeatureGate, recorder events.Recorder) []factory.Controller {
+func NewControllers(clients *csoclients.Clients, recorder events.Recorder) []factory.Controller {
 	c := &controller{
 		operatorClient: clients.OperatorClient,
 		clients:        clients,
 		recorder:       recorder.WithComponentSuffix("VolumeDeviceExporter"),
-	}
-	if !slices.Contains(featureGates.KnownFeatures(), features.FeatureGateStoragePathAlert) ||
-		!featureGates.Enabled(features.FeatureGateStoragePathAlert) {
-		return nil
 	}
 	staticController := staticresourcecontroller.NewStaticResourceController(
 		"VolumeDeviceExporterStaticResources",
