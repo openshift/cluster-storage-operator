@@ -10,10 +10,11 @@ metadata:
     include.release.openshift.io/single-node-developer: 'true'
     capability.openshift.io/name: Storage
 rules:
+  # library-go's resource sync controller registers ConfigMap and Secret informers
+  # in every configured namespace, even when it only synchronizes a ConfigMap.
   - apiGroups:
       - ''
     resources:
-      - configmaps
       - secrets
     verbs:
       - list
@@ -35,8 +36,12 @@ rules:
       - configmaps
     verbs:
       - get
+      - list
+      - watch
       - create
       - update
+  # Resource sync removes Manila's copied cloud-provider-config when its source
+  # is removed, so that the CSI operator cannot keep using stale CA configuration.
   - apiGroups:
       - ''
     resources:
@@ -79,17 +84,8 @@ rules:
     verbs:
       - get
       - update
-    resourceNames:
-      - aws-ebs-csi-driver-operator-rolebinding
-      - azure-disk-csi-driver-operator-rolebinding
-      - azure-file-csi-driver-operator-rolebinding
-      - gcp-pd-csi-driver-operator-rolebinding
-      - ibm-vpc-block-csi-driver-operator-rolebinding
-      - manila-csi-driver-operator-rolebinding
-      - openstack-cinder-csi-driver-operator-rolebinding
-      - powervs-block-csi-driver-operator-rolebinding
-      - vmware-vsphere-csi-driver-operator-prometheus
-      - vmware-vsphere-csi-driver-operator-rolebinding
+  # CVO owns these Role definitions. CSO needs bind to assign them without holding
+  # all operand permissions itself. The name restriction does not limit subjects.
   - apiGroups:
       - rbac.authorization.k8s.io
     resources:
