@@ -3,45 +3,39 @@ package volumedeviceexporter
 import (
 	"context"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
-	configv1 "github.com/openshift/api/config/v1"
-	"github.com/openshift/api/features"
 	operatorapi "github.com/openshift/api/operator/v1"
 	"github.com/openshift/cluster-storage-operator/assets"
 	"github.com/openshift/cluster-storage-operator/pkg/csoclients"
-	"github.com/openshift/library-go/pkg/operator/configobserver/featuregates"
 	"github.com/openshift/library-go/pkg/operator/events"
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	appsv1 "k8s.io/api/apps/v1"
+	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	clocktesting "k8s.io/utils/clock/testing"
 	"sigs.k8s.io/yaml"
 )
 
-func TestNewControllersFeatureGate(t *testing.T) {
+func TestNewControllers(t *testing.T) {
 	clients := csoclients.NewFakeClients(&csoclients.FakeTestObjects{})
 	recorder := events.NewInMemoryRecorder("test", clocktesting.NewFakePassiveClock(time.Now()))
 
-	for _, tc := range []struct {
-		name            string
-		enabled         []configv1.FeatureGateName
-		disabled        []configv1.FeatureGateName
-		controllerCount int
-	}{
-		{name: "enabled", enabled: []configv1.FeatureGateName{features.FeatureGateStoragePathAlert}, controllerCount: 3},
-		{name: "disabled", disabled: []configv1.FeatureGateName{features.FeatureGateStoragePathAlert}, controllerCount: 0},
-		{name: "unknown", controllerCount: 0},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			featureGates := featuregates.NewFeatureGate(tc.enabled, tc.disabled)
-			if got := len(NewControllers(clients, featureGates, recorder)); got != tc.controllerCount {
-				t.Fatalf("controller count = %d, want %d", got, tc.controllerCount)
-			}
-		})
+	var got []string
+	for _, c := range NewControllers(clients, recorder) {
+		got = append(got, c.Name())
+	}
+	want := []string{
+		"VolumeDeviceExporterStaticResources-StaticResources",
+		"CSIVolumeDeviceExporterClientCA-ResourceSync",
+		daemonSetControllerName,
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("controllers = %v, want %v", got, want)
 	}
 }
 
@@ -236,6 +230,55 @@ func exporterLogLevelArg(t *testing.T, daemonSet *appsv1.DaemonSet) string {
 	}
 	t.Fatal("exporter container missing --log-level argument")
 	return ""
+}
+
+// The exporter is reconciled on every cluster CSO manages, so these
+// DaemonSet fields are what keep it on supported nodes.
+func TestApplyDaemonSetSchedulingConstraints(t *testing.T) {
+	clients := csoclients.NewFakeClients(&csoclients.FakeTestObjects{})
+	c := &controller{
+		clients:  clients,
+		recorder: events.NewInMemoryRecorder("test", clocktesting.NewFakePassiveClock(time.Now())),
+	}
+	spec := &operatorapi.OperatorSpec{
+		ObservedConfig: runtime.RawExtension{Raw: []byte(`{"targetcsiconfig":{"servingInfo":{"minTLSVersion":"VersionTLS12","cipherSuites":["TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"]}}}`)},
+	}
+	daemonSet, err := c.applyDaemonSet(context.Background(), spec, &operatorapi.OperatorStatus{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	podSpec := daemonSet.Spec.Template.Spec
+
+	if got := podSpec.NodeSelector["kubernetes.io/os"]; got != "linux" {
+		t.Errorf("kubernetes.io/os node selector = %q, want linux", got)
+	}
+
+	if podSpec.Affinity == nil || podSpec.Affinity.NodeAffinity == nil ||
+		podSpec.Affinity.NodeAffinity.RequiredDuringSchedulingIgnoredDuringExecution == nil {
+		t.Fatal("missing required node affinity")
+	}
+	terms := podSpec.Affinity.NodeAffinity.RequiredDuringSchedulingIgnoredDuringExecution.NodeSelectorTerms
+	if len(terms) == 0 {
+		t.Fatal("required node affinity has no node selector terms")
+	}
+	excludeArbiter := corev1.NodeSelectorRequirement{Key: "node-role.kubernetes.io/arbiter", Operator: corev1.NodeSelectorOpDoesNotExist}
+	for i, term := range terms {
+		// Terms are ORed, so every term must exclude arbiter nodes.
+		if !slices.ContainsFunc(term.MatchExpressions, func(r corev1.NodeSelectorRequirement) bool {
+			return reflect.DeepEqual(r, excludeArbiter)
+		}) {
+			t.Errorf("node selector term %d does not exclude arbiter nodes: %v", i, term.MatchExpressions)
+		}
+	}
+
+	if !slices.Contains(podSpec.Tolerations, corev1.Toleration{Operator: corev1.TolerationOpExists}) {
+		t.Errorf("tolerations must tolerate all taints: %v", podSpec.Tolerations)
+	}
+
+	rollingUpdate := daemonSet.Spec.UpdateStrategy.RollingUpdate
+	if rollingUpdate == nil || rollingUpdate.MaxUnavailable == nil || rollingUpdate.MaxUnavailable.String() != "33%" {
+		t.Errorf("rolling update maxUnavailable must be 33%%: %v", rollingUpdate)
+	}
 }
 
 func TestServiceMonitorClientCertificateAuthentication(t *testing.T) {
