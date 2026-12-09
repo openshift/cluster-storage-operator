@@ -1,0 +1,152 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: cluster-storage-operator-main-clusterrole
+  annotations:
+    include.release.openshift.io/hypershift: "true"
+    include.release.openshift.io/ibm-cloud-managed: 'true'
+    include.release.openshift.io/self-managed-high-availability: 'true'
+    include.release.openshift.io/single-node-developer: 'true'
+    capability.openshift.io/name: Storage
+rules:
+  - apiGroups:
+      - operator.openshift.io
+    resources:
+      - storages
+    verbs:
+      - get
+      - list
+      - watch
+      - update
+  - apiGroups:
+      - operator.openshift.io
+    resources:
+      - storages/status
+    verbs:
+      - update
+      - patch
+    resourceNames:
+      - cluster
+  - apiGroups:
+      - operator.openshift.io
+    resources:
+      - clustercsidrivers
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+  - apiGroups:
+      - config.openshift.io
+    resources:
+      - clusteroperators
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - config.openshift.io
+    resources:
+      - clusteroperators/status
+    verbs:
+      - update
+      - patch
+    resourceNames:
+      - storage
+  - apiGroups:
+      - config.openshift.io
+    resources:
+      - infrastructures
+      - apiservers
+      - proxies
+      - featuregates
+      - clusterversions
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - storage.k8s.io
+    resources:
+      - csidrivers
+      - storageclasses
+      - volumeattributesclasses
+    verbs:
+      - list
+      - watch
+  # CVO owns the component ClusterRole definitions. Named bind lets CSO assign
+  # them without directly holding all operand permissions or requiring escalate.
+  # This restricts role names, not destination subjects, so CSO retains indirect
+  # authority through the roles it can assign.
+  - apiGroups:
+      - rbac.authorization.k8s.io
+    resources:
+      - clusterroles
+    verbs:
+      - bind
+    resourceNames:
+      - aws-ebs-csi-driver-operator-clusterrole
+      - azure-disk-csi-driver-operator-clusterrole
+      - azure-file-csi-driver-operator-clusterrole
+      - gcp-pd-csi-driver-operator-clusterrole
+      - ibm-vpc-block-csi-driver-operator-clusterrole
+      - manila-csi-driver-operator-clusterrole
+      - openstack-cinder-csi-driver-operator-clusterrole
+      - powervs-block-csi-driver-operator-clusterrole
+      - vmware-vsphere-csi-driver-operator-clusterrole
+      - volume-data-source-validator
+      - csi-volume-device-exporter-auth-proxy
+      - vsphere-problem-detector-operator-clusterrole
+  - apiGroups:
+      - rbac.authorization.k8s.io
+    resources:
+      - clusterrolebindings
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+  - apiGroups:
+      - apiextensions.k8s.io
+    resources:
+      - customresourcedefinitions
+    verbs:
+      - get
+      - create
+      - update
+  - apiGroups:
+      - ''
+    resources:
+      - namespaces
+    verbs:
+      - get
+      - create
+      - update
+  # Delegate bearer-token authentication and request authorization for CSO's
+  # HTTPS server to the API server, rather than implementing those checks locally.
+  - apiGroups:
+      - authentication.k8s.io
+    resources:
+      - tokenreviews
+    verbs:
+      - create
+  - apiGroups:
+      - authorization.k8s.io
+    resources:
+      - subjectaccessreviews
+    verbs:
+      - create
+  # The monitoring informer factory in pkg/csoclients has no namespace filter.
+  # Component controllers therefore need cluster-wide observation even though
+  # their monitoring writes are authorized through namespaced Roles.
+  - apiGroups:
+      - monitoring.coreos.com
+    resources:
+      - servicemonitors
+      - prometheusrules
+    verbs:
+      - list
+      - watch

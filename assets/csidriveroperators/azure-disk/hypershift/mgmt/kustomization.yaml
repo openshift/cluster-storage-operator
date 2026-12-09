@@ -1,5 +1,6 @@
 resources:
   - ../../base
+  - role.yaml
 namespace: ${CONTROLPLANE_NAMESPACE}
 patches:
   - path: sa.patch.yaml

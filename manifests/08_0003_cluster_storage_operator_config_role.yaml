@@ -1,0 +1,33 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cluster-storage-operator
+  namespace: openshift-config
+  annotations:
+    include.release.openshift.io/hypershift: "true"
+    include.release.openshift.io/ibm-cloud-managed: 'true'
+    include.release.openshift.io/self-managed-high-availability: 'true'
+    include.release.openshift.io/single-node-developer: 'true'
+    capability.openshift.io/name: Storage
+rules:
+  # Manila's CA sync reads cloud-provider-config here. library-go's resource sync
+  # controller registers both ConfigMap and Secret informers in each configured
+  # namespace, even when only a ConfigMap is synchronized.
+  - apiGroups:
+      - ''
+    resources:
+      - configmaps
+      - secrets
+    verbs:
+      - list
+      - watch
+  # Remove configuration left by the retired kube-controller-manager SELinux
+  # warning controller; see deleteSelinuxConflictsConfigMap in operator_starter.go.
+  - apiGroups:
+      - ''
+    resources:
+      - configmaps
+    verbs:
+      - delete
+    resourceNames:
+      - selinux-conflicts

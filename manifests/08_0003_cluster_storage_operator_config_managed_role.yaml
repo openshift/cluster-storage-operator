@@ -1,0 +1,51 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cluster-storage-operator
+  namespace: openshift-config-managed
+  annotations:
+    include.release.openshift.io/hypershift: "true"
+    include.release.openshift.io/ibm-cloud-managed: 'true'
+    include.release.openshift.io/self-managed-high-availability: 'true'
+    include.release.openshift.io/single-node-developer: 'true'
+    capability.openshift.io/name: Storage
+rules:
+  # library-go's resource sync controller registers ConfigMap and Secret informers
+  # in every configured namespace, even when it only synchronizes a ConfigMap.
+  - apiGroups:
+      - ''
+    resources:
+      - configmaps
+      - secrets
+    verbs:
+      - list
+      - watch
+  # CSO reconciles the binding through which the AWS CSI operator reads managed
+  # cloud configuration. CVO owns the referenced Role definition.
+  - apiGroups:
+      - rbac.authorization.k8s.io
+    resources:
+      - rolebindings
+    verbs:
+      - list
+      - watch
+      - create
+  - apiGroups:
+      - rbac.authorization.k8s.io
+    resources:
+      - rolebindings
+    verbs:
+      - get
+      - update
+    resourceNames:
+      - aws-ebs-csi-driver-operator-aws-config-clusterrolebinding
+  # Delegate this Role without giving CSO all of its permissions. bind restricts
+  # the referenced role name, not which subjects may receive it.
+  - apiGroups:
+      - rbac.authorization.k8s.io
+    resources:
+      - roles
+    verbs:
+      - bind
+    resourceNames:
+      - aws-ebs-csi-driver-operator-aws-config-role
