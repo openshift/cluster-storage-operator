@@ -36,14 +36,16 @@ rules:
       - list
       - watch
       - create
+      - update
+      - patch
   - apiGroups:
       - config.openshift.io
     resources:
       - clusteroperators
     verbs:
+      - get
       - list
       - watch
-      - create
   - apiGroups:
       - config.openshift.io
     resources:
