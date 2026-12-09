@@ -10,6 +10,8 @@ metadata:
     include.release.openshift.io/single-node-developer: 'true'
     capability.openshift.io/name: Storage
 rules:
+  # library-go's resource sync controller registers ConfigMap and Secret informers
+  # in every configured namespace, even when it only synchronizes a ConfigMap.
   - apiGroups:
       - ''
     resources:
@@ -18,6 +20,9 @@ rules:
     verbs:
       - list
       - watch
+  # CSO's delegated HTTPS authentication loads client CA and request-header trust
+  # configuration here. The exporter also synchronizes the client-ca-file key
+  # for certificate authentication of its metrics clients.
   - apiGroups:
       - ''
     resources:

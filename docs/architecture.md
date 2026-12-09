@@ -88,7 +88,7 @@ they have `escalate`. Giving CVO ownership avoids granting CSO `escalate` or the
 combined component permissions just to maintain these definitions. HyperShift
 management Role creation remains a separate authorization boundary.
 
-For AWS EBS, CVO creates the
+As an example for AWS EBS, CVO creates the
 [ClusterRole](../manifests/08_0003_aws_ebs_clusterrole.yaml) and
 [Role](../manifests/08_0005_aws_ebs_role.yaml). The
 [AWS configuration](../pkg/operator/csidriveroperator/csioperatorclient/aws.go)
@@ -110,27 +110,17 @@ the applicable manifests. The
 ## HyperShift credential coordination
 
 Scoped guest RBAC only reduces CSO's direct authority if its guest credentials
-use the corresponding ServiceAccount identity. CPO must supply a dedicated guest
-kubeconfig to the [HyperShift Deployment](../manifests/10_deployment-hypershift.yaml)
+use the corresponding ServiceAccount identity. The Control Plane Operator (CPO)
+must supply a dedicated guest kubeconfig to the [HyperShift Deployment](../manifests/10_deployment-hypershift.yaml)
 through its ServiceAccount kubeconfig framework and configure the availability
 prober to use it. The credentials must authenticate as CSO's guest ServiceAccount
 with ServiceAccount groups, without administrative groups. CPO is responsible for
 certificate renewal and the resulting Deployment rollout. Shared administrative
 credentials used by other components remain separate.
 
-Old CPO with a new guest payload still uses administrative credentials. New CPO
-with an old payload uses the ServiceAccount's legacy `cluster-admin` binding.
-Both changes are needed for scoped guest access; rollback can restore broad
-access. Management permissions and indirect authority through management resources
-remain separate. CSO source changes alone do not establish deployed CPO behavior.
-
 ## Validation
 
 For RBAC changes, run `make update` and `make check`.
-[RBAC tests](../pkg/operator/rbac_test.go) and
-[HyperShift checks](../pkg/operator/hypershift_rbac_test.go) verify manifest
-ownership, delegation, topology, ordering, and permission boundaries. They do
-not emulate API-server admission or prove live permissions are sufficient.
 
 Remote installation and upgrade validation must exclude legacy or other
 administrative grants that could mask omissions. Verify CVO recreates Roles,

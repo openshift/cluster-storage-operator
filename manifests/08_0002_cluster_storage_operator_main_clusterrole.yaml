@@ -76,6 +76,10 @@ rules:
     verbs:
       - list
       - watch
+  # CVO owns the component ClusterRole definitions. Named bind lets CSO assign
+  # them without directly holding all operand permissions or requiring escalate.
+  # This restricts role names, not destination subjects, so CSO retains indirect
+  # authority through the roles it can assign.
   - apiGroups:
       - rbac.authorization.k8s.io
     resources:
@@ -121,6 +125,8 @@ rules:
       - get
       - create
       - update
+  # Delegate bearer-token authentication and request authorization for CSO's
+  # HTTPS server to the API server, rather than implementing those checks locally.
   - apiGroups:
       - authentication.k8s.io
     resources:
@@ -133,6 +139,9 @@ rules:
       - subjectaccessreviews
     verbs:
       - create
+  # The monitoring informer factory in pkg/csoclients has no namespace filter.
+  # Component controllers therefore need cluster-wide observation even though
+  # their monitoring writes are authorized through namespaced Roles.
   - apiGroups:
       - monitoring.coreos.com
     resources:

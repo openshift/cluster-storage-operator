@@ -10,6 +10,9 @@ metadata:
     include.release.openshift.io/single-node-developer: 'true'
     capability.openshift.io/name: Storage
 rules:
+  # Manila's CA sync reads cloud-provider-config here. library-go's resource sync
+  # controller registers both ConfigMap and Secret informers in each configured
+  # namespace, even when only a ConfigMap is synchronized.
   - apiGroups:
       - ''
     resources:
@@ -18,6 +21,8 @@ rules:
     verbs:
       - list
       - watch
+  # Remove configuration left by the retired kube-controller-manager SELinux
+  # warning controller; see deleteSelinuxConflictsConfigMap in operator_starter.go.
   - apiGroups:
       - ''
     resources:
