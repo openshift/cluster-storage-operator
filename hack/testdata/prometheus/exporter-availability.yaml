@@ -84,7 +84,7 @@ tests:
       exp_annotations:
         summary: A CSI volume device exporter target is down
         description: The CSI volume device exporter target node-a has been unreachable for ten minutes.
-        runbook_url: https://github.com/openshift/runbooks/blob/master/alerts/cluster-storage-operator/CSIAddonsVolumeDeviceExporterDown.md
+        runbook_url: https://github.com/openshift/runbooks/blob/master/alerts/cluster-storage-operator/CSIAddonsVolumeDeviceExporterNodeDown.md
 
 - name: unrelated down target does not create storage exporter alerts
   interval: 30s
