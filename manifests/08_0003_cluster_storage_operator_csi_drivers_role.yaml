@@ -1,0 +1,105 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cluster-storage-operator
+  namespace: openshift-cluster-csi-drivers
+  annotations:
+    include.release.openshift.io/hypershift: "true"
+    include.release.openshift.io/ibm-cloud-managed: 'true'
+    include.release.openshift.io/self-managed-high-availability: 'true'
+    include.release.openshift.io/single-node-developer: 'true'
+    capability.openshift.io/name: Storage
+rules:
+  # library-go's resource sync controller registers ConfigMap and Secret informers
+  # in every configured namespace, even when it only synchronizes a ConfigMap.
+  - apiGroups:
+      - ''
+    resources:
+      - secrets
+    verbs:
+      - list
+      - watch
+  - apiGroups:
+      - ''
+    resources:
+      - serviceaccounts
+      - services
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+  - apiGroups:
+      - ''
+    resources:
+      - configmaps
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+  # Resource sync removes Manila's copied cloud-provider-config when its source
+  # is removed, so that the CSI operator cannot keep using stale CA configuration.
+  - apiGroups:
+      - ''
+    resources:
+      - configmaps
+    verbs:
+      - delete
+    resourceNames:
+      - cloud-provider-config
+  - apiGroups:
+      - apps
+    resources:
+      - deployments
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+  - apiGroups:
+      - monitoring.coreos.com
+    resources:
+      - servicemonitors
+      - prometheusrules
+    verbs:
+      - get
+      - create
+      - update
+  - apiGroups:
+      - rbac.authorization.k8s.io
+    resources:
+      - rolebindings
+    verbs:
+      - list
+      - watch
+      - create
+  - apiGroups:
+      - rbac.authorization.k8s.io
+    resources:
+      - rolebindings
+    verbs:
+      - get
+      - update
+  # CVO owns these Role definitions. CSO needs bind to assign them without holding
+  # all operand permissions itself. The name restriction does not limit subjects.
+  - apiGroups:
+      - rbac.authorization.k8s.io
+    resources:
+      - roles
+    verbs:
+      - bind
+    resourceNames:
+      - aws-ebs-csi-driver-operator-role
+      - azure-disk-csi-driver-operator-role
+      - azure-file-csi-driver-operator-role
+      - gcp-pd-csi-driver-operator-role
+      - ibm-vpc-block-csi-driver-operator-role
+      - manila-csi-driver-operator-role
+      - openstack-cinder-csi-driver-operator-role
+      - powervs-block-csi-driver-operator-role
+      - vmware-vsphere-csi-driver-operator-prometheus
+      - vmware-vsphere-csi-driver-operator-role
