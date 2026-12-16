@@ -111,14 +111,6 @@ rules:
 - apiGroups:
   - ''
   resources:
-  - secrets
-  verbs:
-  - get
-  - list
-  - watch
-- apiGroups:
-  - ''
-  resources:
   - namespaces
   verbs:
   - get
@@ -290,6 +282,9 @@ rules:
   - get
   - list
   - watch
+# Allow the operator to get/list/watch these configmaps:
+# - kube-system:extension-apiserver-authentication
+# - openshift-cloud-controller-manager:cloud-conf
 - apiGroups:
   - ''
   resources:
@@ -339,3 +334,13 @@ rules:
   verbs:
   - update
   - patch
+# Allow the operator to bind the provisioner and snapshotter roles to the driver service account
+- apiGroups:
+  - rbac.authorization.k8s.io
+  resources:
+  - clusterroles
+  resourceNames:
+  - openshift-csi-provisioner-configmap-and-secret-reader-role
+  - openshift-csi-main-snapshotter-role
+  verbs:
+  - bind
