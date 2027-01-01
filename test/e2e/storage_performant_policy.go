@@ -23,6 +23,15 @@ const (
 	selinuxPolicyLabel = "storage.openshift.io/selinux-change-policy"
 
 	PauseImage = "k8s.gcr.io/pause:3.2"
+
+	// defaultServiceAccountName is the ServiceAccount that the control plane creates
+	// implicitly in every new namespace and that Pods without an explicit
+	// spec.serviceAccountName are admitted with.
+	defaultServiceAccountName = "default"
+
+	// serviceAccountTimeout bounds how long a test waits for the implicit "default"
+	// ServiceAccount of a freshly created namespace to show up.
+	serviceAccountTimeout = 2 * time.Minute
 )
 
 var (
@@ -151,6 +160,11 @@ var _ = g.Describe("[sig-storage][OCPFeatureGate:StoragePerformantSecurityPolicy
 						g.Fail(fmt.Sprintf("Failed to create test namespace: %v", err))
 					}
 					g.GinkgoLogr.Info("Created namespace with label", "namespace", nsObj.Name, "label", tc.namespaceLabel, "value", tc.namespaceLabelValue)
+
+					g.By(fmt.Sprintf("Waiting for the %q service account in namespace %s", defaultServiceAccountName, nsObj.Name))
+					if err := waitForServiceAccount(testContext, kubeClient, nsObj.Name, defaultServiceAccountName, waitPollInterval, serviceAccountTimeout); err != nil {
+						g.Fail(err.Error())
+					}
 				})
 				g.AfterEach(func(ctx context.Context) {
 					testContext, cancel := context.WithTimeout(ctx, testTimeout)
@@ -286,6 +300,45 @@ func cleanupNamespace(ctx context.Context, kubeClient kubernetes.Interface, name
 	// Log successful deletion
 	g.GinkgoLogr.Info("Namespace deleted successfully", "namespace", namespace)
 	return nil
+}
+
+// waitForServiceAccount waits until the named ServiceAccount exists in the given
+// namespace. The control plane creates the implicit "default" ServiceAccount
+// asynchronously after the namespace is created, so a Pod that relies on it can be
+// rejected with "error looking up service account <namespace>/default" when it is
+// created immediately after the namespace.
+//
+// The wait is bounded by timeout and by ctx, whichever comes first. Only NotFound is
+// retried; any other API error fails immediately so that genuine problems (for example
+// RBAC denials) are reported as themselves instead of being hidden behind a timeout.
+func waitForServiceAccount(ctx context.Context, kubeClient kubernetes.Interface, namespace, name string, interval, timeout time.Duration) error {
+	var lastErr error
+	err := wait.PollUntilContextTimeout(ctx, interval, timeout, true, func(ctx context.Context) (bool, error) {
+		_, err := kubeClient.CoreV1().ServiceAccounts(namespace).Get(ctx, name, metav1.GetOptions{})
+		switch {
+		case err == nil:
+			return true, nil
+		case apierrors.IsNotFound(err):
+			lastErr = err
+			return false, nil // ServiceAccount not created yet, keep waiting
+		default:
+			return false, err
+		}
+	})
+	switch {
+	case err == nil:
+		g.GinkgoLogr.Info("Service account is present", "serviceAccount", name, "namespace", namespace)
+		return nil
+	case !wait.Interrupted(err):
+		// A hard API error from the Get above. Report it as-is rather than as a timeout.
+		return fmt.Errorf("failed to get service account %s/%s: %w", namespace, name, err)
+	case ctx.Err() != nil:
+		return fmt.Errorf("context ended while waiting for service account %s/%s to be created: %w", namespace, name, ctx.Err())
+	case lastErr != nil:
+		return fmt.Errorf("timed out after %v waiting for service account %s/%s to be created: %w (last error: %w)", timeout, namespace, name, err, lastErr)
+	default:
+		return fmt.Errorf("timed out after %v waiting for service account %s/%s to be created: %w", timeout, namespace, name, err)
+	}
 }
 
 func deletePodWithWait(ctx context.Context, kubeClient kubernetes.Interface, podName, podNamespace string) error {

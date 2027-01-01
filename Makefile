@@ -50,4 +50,8 @@ clean:
 	$(RM) cluster-storage-operator
 .PHONY: clean
 
-GO_TEST_PACKAGES :=./pkg/... ./cmd/...
+# test/e2e is compiled into the external test binary (cmd/cluster-storage-operator-tests-ext)
+# and its Ginkgo specs need a live cluster. Only the cluster-independent helpers in that
+# single package are unit tested here; do not broaden this to ./test/..., and do not add a
+# Ginkgo RunSpecs bootstrap to test/e2e, or `make test-unit` would try to run the e2e suite.
+GO_TEST_PACKAGES :=./pkg/... ./cmd/... ./test/e2e
